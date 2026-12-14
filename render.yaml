@@ -1,0 +1,33 @@
+# Render Blueprint for UPTGT_AI_TEACHER.
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this GitHub repo.
+# Render terminates HTTPS on port 443 and forwards to $PORT inside the container.
+services:
+  - type: web
+    name: uptgt-ai-teacher
+    runtime: docker
+    region: singapore          # closest Render region to India; cannot be changed later
+    plan: 0.5c-512mb           # paid, no spin-down. `free` works for a trial but sleeps after 15 min idle.
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: uptgt-db
+          property: connectionString
+      - key: MCP_API_KEY
+        generateValue: true    # Render creates a random secret; copy it from the Environment tab
+      - key: TEACHER_PASSWORD
+        sync: false            # Render asks you to type it when the Blueprint is created
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: LOG_LEVEL
+        value: INFO
+      # PUBLIC_BASE_URL is not needed: the app reads RENDER_EXTERNAL_URL, which Render sets.
+
+databases:
+  - name: uptgt-db
+    databaseName: uptgt
+    user: uptgt
+    region: singapore
+    plan: 0.1c-256mb           # paid. `free` Postgres is deleted 30 days after creation (after a 14-day grace period).
